@@ -1,0 +1,542 @@
+/* Dashboard Layout */
+.app-layout {
+  display: flex;
+  height: 100vh;
+  width: 100%;
+  overflow: hidden;
+}
+
+/* Sidebar Styles */
+.sidebar {
+  width: 280px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 1.5rem 1.25rem;
+  border-radius: 0;
+  border-right: 1px solid var(--glass-border);
+  border-top: none;
+  border-bottom: none;
+  border-left: none;
+  background: rgba(255, 255, 255, 0.02);
+  z-index: 10;
+}
+
+.sidebar-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2rem;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.brand-icon {
+  background: rgba(56, 189, 248, 0.1);
+  padding: 0.5rem;
+  border-radius: 0.5rem;
+  display: flex;
+}
+
+.brand-text h2 {
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: #fff;
+}
+
+.brand-text p {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.collapse-btn, .logout-btn {
+  background: transparent;
+  color: var(--text-muted);
+  border: none;
+  cursor: pointer;
+  padding: 0.25rem;
+}
+
+.user-profile {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem;
+  background: rgba(0,0,0,0.2);
+  border-radius: 0.75rem;
+  margin-bottom: 2rem;
+  border: 1px solid var(--glass-border);
+}
+
+/* Settings Panel */
+.settings-panel {
+  padding: 2.5rem;
+  max-width: 800px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.settings-section h3 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+
+.settings-description {
+  color: var(--text-muted);
+  line-height: 1.6;
+  font-size: 1rem;
+}
+
+/* CSV Importer custom centering */
+.settings-section .csv-importer {
+  margin-top: 1rem;
+  padding: 2rem;
+  background: rgba(255, 255, 255, 0.03);
+  border: 2px dashed var(--glass-border);
+  border-radius: 1rem;
+  text-align: center;
+}
+
+/* Remove old import-section if needed, but let's keep utility for now or cleanup */
+.import-section {
+  display: none;
+}
+
+.avatar-img {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #f43f5e, #fb923c);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: white;
+}
+
+.user-info h3 {
+  font-size: 0.9rem;
+  font-weight: 600;
+  margin: 0;
+}
+.user-info p {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+.user-dropdown-icon {
+  margin-left: auto;
+  color: var(--text-muted);
+}
+
+.sidebar-nav {
+  flex: 1;
+}
+
+.sidebar-nav ul {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.sidebar-nav li {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all 0.2s;
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+.sidebar-nav li:hover {
+  background: rgba(255,255,255,0.05);
+  color: var(--text-color);
+}
+
+.sidebar-nav li.active {
+  background: rgba(16, 185, 129, 0.1); /* Primary accent */
+  color: var(--color-present);
+}
+
+.badge {
+  margin-left: auto;
+  font-size: 0.7rem;
+  padding: 0.15rem 0.4rem;
+  border-radius: 1rem;
+  background: var(--color-present);
+  color: #fff;
+  font-weight: 600;
+}
+
+.notification-dot {
+  margin-left: auto;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--color-absent);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem;
+  font-weight: bold;
+}
+
+/* Main Content Area */
+.main-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  background-color: var(--bg-color); /* To cover scrolling areas smoothly */
+}
+
+/* Dashboard Header */
+.dashboard-header {
+  padding: 1.5rem 2.5rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--glass-border);
+  position: sticky;
+  top: 0;
+  background: rgba(18, 20, 29, 0.8);
+  backdrop-filter: blur(12px);
+  z-index: 5;
+}
+
+.header-title h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.header-title h2 span {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.date-picker-styled {
+  padding: 0.5rem 1rem;
+  border-radius: 0.5rem;
+}
+
+.date-picker-styled input {
+  background: transparent;
+  border: none;
+  font-family: inherit;
+  color: var(--text-color);
+  color-scheme: dark;
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+.dashboard-content {
+  padding: 2.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  max-width: 1400px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+/* Stats Cards */
+.stats-cards-container {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 1.5rem;
+}
+
+.stat-card {
+  padding: 1.5rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  position: relative;
+  overflow: hidden;
+}
+
+.stat-info h4 {
+  font-size: 0.9rem;
+  color: var(--text-color);
+  font-weight: 500;
+  margin-bottom: 0.5rem;
+}
+
+.stat-number {
+  font-size: 2.5rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* Specific Card Tinting */
+.total-card { border-top: 3px solid #64748b; }
+.present-card { border-top: 3px solid var(--color-present); }
+.present-card .stat-number { color: var(--color-present); }
+.absent-card { border-top: 3px solid var(--color-absent); }
+.absent-card .stat-number { color: var(--color-absent); }
+.late-card { border-top: 3px solid var(--color-late); }
+.late-card .stat-number { color: var(--color-late); }
+.early-leave-card { border-top: 3px solid #60a5fa; }
+.early-leave-card .stat-number { color: #60a5fa; }
+.official-absent-card { border-top: 3px solid #a78bfa; }
+.official-absent-card .stat-number { color: #a78bfa; }
+.suspension-card { border-top: 3px solid #9ca3af; }
+.suspension-card .stat-number { color: #9ca3af; }
+
+.stat-top-right {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.stat-top-right .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-present);
+}
+.stat-top-right .small-num {
+  background: rgba(255,255,255,0.1);
+  padding: 0.15rem 0.5rem;
+  border-radius: 1rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.absent-card .stat-top-right .small-num { background: var(--color-absent); color: white; }
+.late-card .stat-top-right .small-num { background: var(--color-late); color: white; }
+
+/* Weekly Chart Placeholder */
+.weekly-chart-container {
+  padding: 1.5rem;
+  height: 250px;
+  display: flex;
+  flex-direction: column;
+}
+
+.chart-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.chart-header h3 {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.chart-legend {
+  display: flex;
+  gap: 1.5rem;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+.chart-legend span {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.legend-present .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--color-present); }
+.legend-absent .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--color-absent); }
+.legend-late .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--color-late); }
+
+.chart-body {
+  flex: 1;
+  width: 100%;
+}
+.mock-chart-svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* Summary Roster (AttendanceList) */
+.summary-roster {
+  padding: 1.5rem;
+}
+
+.roster-header {
+  margin-bottom: 1.5rem;
+}
+
+.roster-header h3 {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+.roster-header span {
+  color: var(--text-muted);
+  font-weight: 400;
+  font-size: 0.95rem;
+}
+
+.roster-table-container {
+  overflow: visible;
+}
+
+.roster-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0 0.5rem;
+}
+
+.roster-table th {
+  padding: 0 1rem 0.5rem;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  font-weight: 600;
+  text-transform: capitalize;
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+  background: transparent;
+}
+
+.roster-row td {
+  background: rgba(255,255,255,0.02);
+  padding: 1rem;
+  border-top: 1px solid var(--glass-border);
+  border-bottom: 1px solid var(--glass-border);
+}
+.roster-row td:first-child {
+  border-left: 1px solid var(--glass-border);
+  border-top-left-radius: 0.5rem;
+  border-bottom-left-radius: 0.5rem;
+}
+.roster-row td:last-child {
+  border-right: 1px solid var(--glass-border);
+  border-top-right-radius: 0.5rem;
+  border-bottom-right-radius: 0.5rem;
+}
+
+.roster-name-cell {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  font-weight: 500;
+}
+
+.student-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.85rem;
+  font-weight: bold;
+}
+
+.roster-id-cell, .roster-class-cell {
+  color: var(--text-muted);
+  font-size: 0.95rem;
+}
+
+.custom-status-dropdown {
+  position: relative;
+  display: inline-block;
+}
+
+.dropdown-arrow {
+  margin-left: 0.25rem;
+  opacity: 0.7;
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.85rem;
+  border-radius: 2rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: rgba(255,255,255,0.05); /* Default fallback */
+}
+
+/* Base trigger colors */
+.status-badge.present { background: rgba(16, 185, 129, 0.15); color: var(--color-present); border-color: rgba(16, 185, 129, 0.3); }
+.status-badge.present:hover { background: rgba(16, 185, 129, 0.25); }
+
+.status-badge.absent { background: rgba(239, 68, 68, 0.15); color: var(--color-absent); border-color: rgba(239, 68, 68, 0.3); }
+.status-badge.absent:hover { background: rgba(239, 68, 68, 0.25); }
+
+.status-badge.late { background: rgba(245, 158, 11, 0.15); color: var(--color-late); border-color: rgba(245, 158, 11, 0.3); }
+.status-badge.late:hover { background: rgba(245, 158, 11, 0.25); }
+
+.status-badge.early_leave { background: rgba(59, 130, 246, 0.15); color: #60a5fa; border-color: rgba(59, 130, 246, 0.3); }
+.status-badge.early_leave:hover { background: rgba(59, 130, 246, 0.25); }
+
+.status-badge.official_absent { background: rgba(139, 92, 246, 0.15); color: #a78bfa; border-color: rgba(139, 92, 246, 0.3); }
+.status-badge.official_absent:hover { background: rgba(139, 92, 246, 0.25); }
+
+.status-badge.suspension { background: rgba(107, 114, 128, 0.15); color: #9ca3af; border-color: rgba(107, 114, 128, 0.3); }
+.status-badge.suspension:hover { background: rgba(107, 114, 128, 0.25); }
+
+/* Dropdown Menu */
+.dropdown-menu {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  left: 0;
+  min-width: 180px;
+  padding: 0.5rem;
+  border-radius: 0.75rem;
+  background: rgba(18, 20, 29, 0.95);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  z-index: 9999;
+  animation: fadeIn 0.15s ease-out;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(-5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.5rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+  border: none;
+  cursor: pointer;
+  background: transparent;
+  color: var(--text-color);
+  transition: all 0.2s;
+  text-align: left;
+  border: 1px solid transparent;
+}
+
+/* Dropdown item specific tints on hover/selected */
+.dropdown-item.present:hover, .dropdown-item.present.selected { background: rgba(16, 185, 129, 0.15); color: var(--color-present); border-color: rgba(16, 185, 129, 0.3); font-weight: 600; }
+.dropdown-item.absent:hover, .dropdown-item.absent.selected { background: rgba(239, 68, 68, 0.15); color: var(--color-absent); border-color: rgba(239, 68, 68, 0.3); font-weight: 600; }
+.dropdown-item.late:hover, .dropdown-item.late.selected { background: rgba(245, 158, 11, 0.15); color: var(--color-late); border-color: rgba(245, 158, 11, 0.3); font-weight: 600; }
+.dropdown-item.early_leave:hover, .dropdown-item.early_leave.selected { background: rgba(59, 130, 246, 0.15); color: #60a5fa; border-color: rgba(59, 130, 246, 0.3); font-weight: 600; }
+.dropdown-item.official_absent:hover, .dropdown-item.official_absent.selected { background: rgba(139, 92, 246, 0.15); color: #a78bfa; border-color: rgba(139, 92, 246, 0.3); font-weight: 600; }
+.dropdown-item.suspension:hover, .dropdown-item.suspension.selected { background: rgba(107, 114, 128, 0.15); color: #9ca3af; border-color: rgba(107, 114, 128, 0.3); font-weight: 600; }
