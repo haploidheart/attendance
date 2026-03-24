@@ -1,0 +1,1308 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>出欠管理</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=JetBrains+Mono:wght@400;600&display=swap');
+
+  :root {
+    --bg: #f4f3ef; --surface: #ffffff; --surface2: #f9f8f5;
+    --border: #e0ddd6; --text: #1a1916; --text-muted: #8a8680;
+    --accent: #2a5f8f; --accent-light: #e8f0f8;
+    --absent: #c0392b; --absent-bg: #fdf0ee;
+    --late: #d4860a;   --late-bg: #fdf5e6;
+    --early: #7b5ea7;  --early-bg: #f4f0f9;
+    --official: #2980b9; --official-bg: #ebf4fb;
+    --suspension: #555;  --suspension-bg: #f0f0f0;
+    --present: #27ae60;  --present-bg: #eaf7ee;
+    --sat: #1a6ba0; --sun: #b0280a;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Noto Sans JP', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; font-size: 14px; }
+
+  #app { display: flex; height: 100vh; }
+  nav { width: 220px; min-width: 220px; background: var(--text); color: #fff; display: flex; flex-direction: column; }
+  .nav-logo { padding: 20px 20px 16px; font-size: 16px; font-weight: 700; letter-spacing: .04em; border-bottom: 1px solid #333; }
+  .nav-logo span { display: block; font-size: 10px; font-weight: 300; color: #999; margin-top: 2px; letter-spacing: .08em; }
+  .nav-items { padding: 12px 0; border-bottom: 1px solid #2a2a2a; }
+  .nav-item { display: flex; align-items: center; gap: 10px; padding: 11px 20px; cursor: pointer; font-size: 13px; color: #bbb; transition: all .15s; border-left: 3px solid transparent; user-select: none; }
+  .nav-item:hover { color: #fff; background: #2a2a2a; }
+  .nav-item.active { color: #fff; border-left-color: #6ab0e4; background: #222; }
+  .nav-item .icon { font-size: 15px; width: 18px; text-align: center; }
+  /* CLASS LIST */
+  .nav-classes { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+  .nav-section-label { padding: 12px 20px 6px; font-size: 10px; font-weight: 600; color: #666; letter-spacing: .1em; text-transform: uppercase; }
+  .nav-class-list { flex: 1; overflow-y: auto; padding: 2px 0; }
+  .nav-class-item { display: flex; align-items: center; padding: 8px 12px 8px 20px; cursor: pointer; font-size: 13px; color: #bbb; transition: all .15s; border-left: 3px solid transparent; gap: 6px; }
+  .nav-class-item:hover { color: #fff; background: #2a2a2a; }
+  .nav-class-item.active { color: #fff; border-left-color: #e4a84a; background: #222; }
+  .nav-class-item .class-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nav-class-item .del-btn { opacity: 0; font-size: 12px; color: #888; background: none; border: none; cursor: pointer; padding: 0 2px; line-height: 1; transition: opacity .15s; }
+  .nav-class-item:hover .del-btn { opacity: 1; }
+  .nav-class-item .del-btn:hover { color: #e07070; }
+  .nav-add-class { padding: 8px 12px; border-top: 1px solid #2a2a2a; display: flex; gap: 6px; }
+  .nav-add-class input { flex: 1; background: #2a2a2a; border: 1px solid #444; border-radius: 4px; color: #fff; padding: 5px 8px; font-size: 12px; font-family: inherit; outline: none; min-width: 0; }
+  .nav-add-class input::placeholder { color: #666; }
+  .nav-add-class input:focus { border-color: #6ab0e4; }
+  .nav-add-class button { background: #2a5f8f; border: none; border-radius: 4px; color: #fff; padding: 5px 8px; font-size: 13px; cursor: pointer; }
+  .nav-add-class button:hover { background: #1e4d75; }
+  main { flex: 1; overflow-y: auto; padding: 32px 36px; }
+  .page { display: none; }
+  .page.active { display: block; }
+
+  h2 { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+  .subtitle { color: var(--text-muted); font-size: 12px; margin-bottom: 24px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 20px 24px; margin-bottom: 16px; }
+
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-family: inherit; font-size: 13px; cursor: pointer; transition: all .15s; font-weight: 500; }
+  .btn:hover { background: var(--bg); }
+  .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn-primary:hover { background: #1e4d75; }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+  select, input[type=text] { padding: 7px 10px; border: 1px solid var(--border); border-radius: 6px; font-family: inherit; font-size: 13px; background: var(--surface); color: var(--text); }
+  select:focus, input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { background: var(--surface2); padding: 9px 12px; text-align: left; font-weight: 500; color: var(--text-muted); border-bottom: 2px solid var(--border); font-size: 11px; letter-spacing: .05em; text-transform: uppercase; }
+  td { padding: 9px 12px; border-bottom: 1px solid var(--border); }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--surface2); }
+
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; }
+  .badge-absent     { background: var(--absent-bg);     color: var(--absent); }
+  .badge-late       { background: var(--late-bg);       color: var(--late); }
+  .badge-early      { background: var(--early-bg);      color: var(--early); }
+  .badge-official   { background: var(--official-bg);   color: var(--official); }
+  .badge-suspension { background: var(--suspension-bg); color: var(--suspension); }
+  .badge-present    { background: var(--present-bg);    color: var(--present); }
+
+  .status-btn { padding: 4px 10px; border-radius: 4px; border: 1.5px solid transparent; font-size: 12px; font-weight: 500; cursor: pointer; font-family: inherit; transition: all .1s; white-space: nowrap; }
+  .status-btn.active-absent     { background: var(--absent-bg);     color: var(--absent);     border-color: var(--absent); }
+  .status-btn.active-late       { background: var(--late-bg);       color: var(--late);       border-color: var(--late); }
+  .status-btn.active-early      { background: var(--early-bg);      color: var(--early);      border-color: var(--early); }
+  .status-btn.active-official   { background: var(--official-bg);   color: var(--official);   border-color: var(--official); }
+  .status-btn.active-suspension { background: var(--suspension-bg); color: var(--suspension); border-color: var(--suspension); }
+  .status-btn.inactive { background: #f0f0f0; color: #bbb; border-color: #e0e0e0; }
+  .status-btn.inactive:hover { background: #e8e8e8; color: #888; }
+
+  /* DATE DISPLAY BUTTON */
+  .date-display {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 7px 14px; border: 1px solid var(--border); border-radius: 6px;
+    background: var(--surface); cursor: pointer; font-size: 14px; font-weight: 600;
+    min-width: 160px; user-select: none; transition: background .15s;
+  }
+  .date-display:hover { background: var(--bg); }
+  .date-display.is-sat     { color: var(--sat); }
+  .date-display.is-sun     { color: var(--sun); }
+  .date-display.is-holiday { color: var(--sun); }
+
+  /* CALENDAR POPUP */
+  .cal-overlay { position: fixed; inset: 0; z-index: 100; }
+  .cal-popup {
+    position: fixed; z-index: 200;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; box-shadow: 0 8px 32px rgba(0,0,0,.15);
+    padding: 16px; width: 272px; user-select: none;
+  }
+  .cal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .cal-title { font-weight: 700; font-size: 15px; }
+  .cal-nav { background: none; border: none; cursor: pointer; font-size: 15px; padding: 4px 10px; border-radius: 4px; color: var(--text); }
+  .cal-nav:hover { background: var(--bg); }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+  .cal-dow { text-align: center; font-size: 11px; font-weight: 600; padding: 4px 0; color: var(--text-muted); }
+  .cal-dow.sun { color: var(--sun); }
+  .cal-dow.sat { color: var(--sat); }
+  .cal-day {
+    text-align: center; padding: 5px 2px; border-radius: 5px;
+    font-size: 13px; cursor: pointer; transition: background .1s; position: relative;
+  }
+  .cal-day:hover:not(.cal-empty) { background: var(--bg); }
+  .cal-empty { cursor: default; color: #ddd; }
+  .cal-sat  { color: var(--sat); }
+  .cal-sun  { color: var(--sun); }
+  .cal-holiday { color: var(--sun); font-weight: 600; }
+  .cal-today { font-weight: 700; }
+  .cal-today::after { content:''; position:absolute; bottom:2px; left:50%; transform:translateX(-50%); width:4px; height:4px; border-radius:50%; background:var(--accent); }
+  .cal-selected { background: var(--accent) !important; color: #fff !important; font-weight: 700; border-radius: 5px; }
+  .cal-has-rec::before { content:''; position:absolute; top:2px; right:2px; width:4px; height:4px; border-radius:50%; background:var(--absent); }
+
+  .date-nav { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+  .summary-chip { padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 500; }
+  .student-row td:first-child { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--text-muted); }
+  .status-group { display: flex; gap: 4px; flex-wrap: wrap; }
+
+  #stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px,1fr)); gap: 12px; margin-bottom: 20px; }
+  .stat-box { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; }
+  .stat-box .num { font-size: 28px; font-weight: 700; font-family: 'JetBrains Mono', monospace; }
+  .stat-box .lbl { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+  .upload-area { border: 2px dashed var(--border); border-radius: 8px; padding: 28px 40px; text-align: center; cursor: pointer; transition: all .2s; background: var(--surface2); }
+  .upload-area:hover, .upload-area.dragover { border-color: var(--accent); background: var(--accent-light); }
+  .upload-area .upload-icon { font-size: 30px; margin-bottom: 8px; }
+  .upload-area p { color: var(--text-muted); font-size: 13px; }
+  label.file-label { display: inline-block; padding: 8px 16px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); cursor: pointer; font-size: 13px; font-weight: 500; margin-top: 8px; }
+  label.file-label:hover { background: var(--bg); }
+
+  .export-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width:700px) { .export-grid { grid-template-columns: 1fr; } }
+  .export-card { border: 1px solid var(--border); border-radius: 8px; padding: 20px; background: var(--surface); }
+  .export-card h4 { font-size: 14px; margin-bottom: 12px; }
+  .row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
+
+  .date-display-sm { min-width: 120px; font-size: 13px; padding: 5px 10px; }
+
+  #toast { position: fixed; bottom: 24px; right: 24px; background: #1a1916; color: #fff; padding: 10px 18px; border-radius: 8px; font-size: 13px; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 9999; }
+  #toast.show { opacity: 1; }
+
+  .empty-state { text-align: center; padding: 48px; color: var(--text-muted); }
+  .empty-state .big { font-size: 40px; }
+
+  .holiday-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .holiday-tag { background: #fdf0ee; color: var(--sun); border: 1px solid #f5c0b8; border-radius: 4px; padding: 3px 8px; font-size: 11px; }
+
+  /* VIEW TABS */
+  .view-tabs { display: flex; gap: 0; margin-bottom: 20px; border: 1px solid var(--border); border-radius: 7px; overflow: hidden; width: fit-content; }
+  .view-tab { padding: 7px 18px; font-size: 13px; font-weight: 500; cursor: pointer; background: var(--surface); color: var(--text-muted); border: none; font-family: inherit; transition: all .15s; display: flex; align-items: center; gap: 6px; }
+  .view-tab:not(:last-child) { border-right: 1px solid var(--border); }
+  .view-tab.active { background: var(--accent); color: #fff; }
+  .view-tab:not(.active):hover { background: var(--bg); color: var(--text); }
+
+  /* SEATING CHART */
+  .seating-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 24px; overflow-x: auto; }
+  .seating-blackboard { background: #2c4a2e; color: #b8d4ba; text-align: center; padding: 8px 40px; border-radius: 6px; font-size: 12px; font-weight: 500; letter-spacing: .12em; margin-top: 28px; width: fit-content; margin-left: auto; margin-right: auto; box-shadow: 0 2px 8px rgba(0,0,0,.18); }
+  .seating-grid { display: inline-grid; gap: 8px; }
+  .seating-grid-wrap { display: flex; justify-content: center; }
+  .seat {
+    width: 84px; height: 68px; border-radius: 8px; border: 1.5px solid var(--border);
+    background: var(--surface2); cursor: pointer; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 3px; transition: all .15s;
+    position: relative; user-select: none; padding: 4px;
+  }
+  .seat:hover { border-color: var(--accent); box-shadow: 0 2px 8px rgba(42,95,143,.15); transform: translateY(-1px); }
+  .seat.seat-empty { background: #f7f6f3; border-style: dashed; cursor: default; }
+  .seat.seat-empty:hover { transform: none; box-shadow: none; border-color: var(--border); }
+  .seat.st-absent     { background: var(--absent-bg);     border-color: var(--absent); }
+  .seat.st-late       { background: var(--late-bg);       border-color: var(--late); }
+  .seat.st-early      { background: var(--early-bg);      border-color: var(--early); }
+  .seat.st-official   { background: var(--official-bg);   border-color: var(--official); }
+  .seat.st-suspension { background: var(--suspension-bg); border-color: var(--suspension); }
+  .seat .seat-num  { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--text-muted); line-height: 1; }
+  .seat .seat-name { font-size: 12px; font-weight: 500; text-align: center; line-height: 1.3; word-break: break-all; }
+  .seat .seat-badge { font-size: 10px; font-weight: 600; line-height: 1; }
+  .seat.st-absent     .seat-badge { color: var(--absent); }
+  .seat.st-late       .seat-badge { color: var(--late); }
+  .seat.st-early      .seat-badge { color: var(--early); }
+  .seat.st-official   .seat-badge { color: var(--official); }
+  .seat.st-suspension .seat-badge { color: var(--suspension); }
+  .seat .seat-note-dot { position: absolute; top: 4px; right: 5px; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+
+  /* SEAT POPUP */
+  .seat-popup {
+    position: fixed; z-index: 300;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; box-shadow: 0 10px 40px rgba(0,0,0,.18);
+    padding: 18px 20px; width: 260px;
+  }
+  .seat-popup-overlay { position: fixed; inset: 0; z-index: 290; }
+  .seat-popup-header { display: flex; align-items: baseline; gap: 8px; margin-bottom: 14px; }
+  .seat-popup-num  { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--text-muted); }
+  .seat-popup-name { font-size: 15px; font-weight: 700; }
+  .seat-popup-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 12px; }
+  .seat-popup-btn {
+    padding: 8px 4px; border-radius: 6px; border: 1.5px solid var(--border);
+    background: var(--surface2); font-size: 12px; font-weight: 600;
+    cursor: pointer; font-family: inherit; transition: all .1s; text-align: center;
+  }
+  .seat-popup-btn:hover { filter: brightness(.95); }
+  .seat-popup-btn.spb-absent     { background: var(--absent-bg);     color: var(--absent);     border-color: var(--absent); }
+  .seat-popup-btn.spb-late       { background: var(--late-bg);       color: var(--late);       border-color: var(--late); }
+  .seat-popup-btn.spb-early      { background: var(--early-bg);      color: var(--early);      border-color: var(--early); }
+  .seat-popup-btn.spb-official   { background: var(--official-bg);   color: var(--official);   border-color: var(--official); }
+  .seat-popup-btn.spb-suspension { background: var(--suspension-bg); color: var(--suspension); border-color: var(--suspension); }
+  .seat-popup-btn.spb-present    { background: var(--present-bg);    color: var(--present);    border-color: var(--present); }
+  .seat-popup-btn.spb-inactive   { background: #f4f4f4; color: #bbb; border-color: #e4e4e4; }
+  .seat-popup-note { width: 100%; padding: 7px 10px; border: 1px solid var(--border); border-radius: 6px; font-family: inherit; font-size: 12px; resize: none; background: var(--surface2); color: var(--text); margin-top: 2px; }
+  .seat-popup-note:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .seat-popup-close { width: 100%; margin-top: 10px; padding: 7px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); font-family: inherit; font-size: 12px; cursor: pointer; color: var(--text-muted); }
+  .seat-popup-close:hover { background: var(--bg); }
+
+  /* SEAT EDITOR (drag & drop) */
+  .se-cell {
+    width: 76px; height: 60px; border-radius: 7px;
+    border: 1.5px dashed var(--border); background: var(--surface2);
+    display: flex; align-items: center; justify-content: center;
+    transition: all .15s; position: relative;
+  }
+  .se-cell.dragover { border-color: var(--accent); background: var(--accent-light); box-shadow: 0 0 0 2px var(--accent); }
+  .se-card {
+    width: 72px; height: 56px; border-radius: 6px;
+    background: var(--surface); border: 1.5px solid var(--border);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 2px; cursor: grab; user-select: none; font-size: 11px;
+    transition: box-shadow .1s, opacity .1s; padding: 4px;
+  }
+  .se-card:active { cursor: grabbing; }
+  .se-card.dragging { opacity: .35; }
+  .se-card .sc-num  { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--text-muted); }
+  .se-card .sc-name { font-size: 11px; font-weight: 600; text-align: center; line-height: 1.3; word-break: break-all; }
+  .se-cell.occupied { border-style: solid; border-color: var(--border); background: var(--surface); }
+  .tray-card {
+    padding: 5px 10px; border-radius: 5px;
+    background: var(--surface); border: 1px solid var(--border);
+    font-size: 12px; font-weight: 500; cursor: grab; user-select: none;
+    display: flex; align-items: center; gap: 5px; transition: box-shadow .1s;
+  }
+  .tray-card:active { cursor: grabbing; }
+  .tray-card.dragging { opacity: .35; }
+  .tray-card .tc-num { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--text-muted); }
+  #seat-unplaced-tray.dragover { border-color: var(--accent); background: var(--accent-light); }
+</style>
+</head>
+<body>
+<div id="app">
+  <nav>
+    <div class="nav-logo">出欠管理<span>ATTENDANCE</span></div>
+    <div class="nav-items">
+      <div class="nav-item active" data-page="attendance" onclick="switchPage('attendance')"><span class="icon">📋</span> 出欠入力</div>
+      <div class="nav-item" data-page="students" onclick="switchPage('students')"><span class="icon">👥</span> 名簿管理</div>
+      <div class="nav-item" data-page="export" onclick="switchPage('export')"><span class="icon">📊</span> 集計・出力</div>
+    </div>
+    <div class="nav-classes">
+      <div class="nav-section-label">クラス</div>
+      <div class="nav-class-list" id="nav-class-list"></div>
+      <div class="nav-add-class">
+        <input type="text" id="nav-class-input" placeholder="クラス名を入力" maxlength="20"
+          onkeydown="if(event.key==='Enter')addClassFromNav()">
+        <button onclick="addClassFromNav()">＋</button>
+      </div>
+    </div>
+  </nav>
+
+  <main>
+    <!-- 出欠入力 -->
+    <div id="page-attendance" class="page active">
+      <h2>出欠入力 <span id="current-class-badge" style="font-size:13px;font-weight:500;color:var(--text-muted);margin-left:6px"></span></h2>
+      <p class="subtitle">日付を選んで各生徒のステータスを記録します</p>
+      <div class="date-nav">
+        <button class="btn btn-sm" onclick="changeDate(-1)">◀ 前日</button>
+        <div class="date-display" id="date-display" onclick="openCal('main',event)">
+          <span>📅</span><span id="date-display-text"></span>
+        </div>
+        <button class="btn btn-sm" onclick="changeDate(1)">翌日 ▶</button>
+        <button class="btn btn-sm" onclick="goToday()">今日</button>
+      </div>
+      <div id="stats-grid"></div>
+      <div class="view-tabs">
+        <button class="view-tab active" id="tab-list" onclick="switchView('list')">☰ リスト</button>
+        <button class="view-tab" id="tab-seat" onclick="switchView('seat')">⊞ 座席表</button>
+      </div>
+      <div id="view-list">
+        <div class="card" style="padding:0;overflow:hidden;">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:60px">番号</th>
+                <th style="width:120px">氏名</th>
+                <th>ステータス</th>
+                <th style="width:220px">備考</th>
+              </tr>
+            </thead>
+            <tbody id="attendance-body"></tbody>
+          </table>
+        </div>
+      </div>
+      <div id="view-seat" style="display:none">
+        <div id="seating-area"></div>
+      </div>
+    </div>
+
+    <!-- 名簿管理 -->
+    <div id="page-students" class="page">
+      <h2>名簿管理</h2>
+      <p class="subtitle">名簿CSVと休日CSVを読み込みます</p>
+      <div class="card">
+        <h4 style="font-size:14px;margin-bottom:8px">👥 生徒名簿</h4>
+        <p style="font-size:12px;color:var(--text-muted);margin-bottom:12px">フォーマット：<code style="background:#f0f0f0;padding:2px 6px;border-radius:3px">番号,氏名</code></p>
+        <div class="upload-area" id="dz-student"
+          ondragover="dzOver(event,'dz-student')" ondragleave="dzLeave('dz-student')" ondrop="dropStudentCSV(event)">
+          <div class="upload-icon">📂</div>
+          <p>CSVをドロップ、または</p>
+          <label class="file-label">ファイルを選択<input type="file" accept=".csv" style="display:none" onchange="loadStudentCSV(this)"></label>
+        </div>
+        <div style="margin-top:12px;display:flex;gap:8px;align-items:center">
+          <button class="btn btn-sm" onclick="clearStudents()" style="color:#c0392b;border-color:#e0a0a0">🗑 名簿クリア</button>
+          <span id="student-count" style="font-size:12px;color:var(--text-muted)"></span>
+        </div>
+      </div>
+      <div class="card">
+        <h4 style="font-size:14px;margin-bottom:8px">🗓 休日設定</h4>
+        <p style="font-size:12px;color:var(--text-muted);margin-bottom:12px">フォーマット：<code style="background:#f0f0f0;padding:2px 6px;border-radius:3px">YYYY-MM-DD,名称</code>（祝祭日・夏休み等）</p>
+        <div class="upload-area" id="dz-holiday"
+          ondragover="dzOver(event,'dz-holiday')" ondragleave="dzLeave('dz-holiday')" ondrop="dropHolidayCSV(event)">
+          <div class="upload-icon">📅</div>
+          <p>CSVをドロップ、または</p>
+          <label class="file-label">ファイルを選択<input type="file" accept=".csv" style="display:none" onchange="loadHolidayCSV(this)"></label>
+        </div>
+        <div style="margin-top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <button class="btn btn-sm" onclick="clearHolidays()" style="color:#c0392b;border-color:#e0a0a0">🗑 休日クリア</button>
+          <span id="holiday-count" style="font-size:12px;color:var(--text-muted)"></span>
+        </div>
+        <div id="holiday-tags" class="holiday-tags"></div>
+      </div>
+      <div class="card">
+        <h4 style="font-size:14px;margin-bottom:4px">🪑 座席配置エディタ</h4>
+        <p style="font-size:12px;color:var(--text-muted);margin-bottom:14px">下の名簿から生徒をグリッドへドラッグして座席を決定します。グリッドサイズは自由に変更できます。</p>
+        <div style="display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap">
+          <label style="font-size:12px;color:var(--text-muted)">列数</label>
+          <input type="number" id="seat-cols" min="1" max="12" value="7" style="width:60px;padding:5px 8px;font-size:13px" oninput="resizeSeatGrid()">
+          <label style="font-size:12px;color:var(--text-muted)">行数</label>
+          <input type="number" id="seat-rows" min="1" max="12" value="6" style="width:60px;padding:5px 8px;font-size:13px" oninput="resizeSeatGrid()">
+          <button class="btn btn-sm" onclick="clearSeats()" style="color:#c0392b;border-color:#e0a0a0;margin-left:auto">🗑 配置クリア</button>
+          <span id="seat-count" style="font-size:12px;color:var(--text-muted)"></span>
+        </div>
+        <div style="overflow-x:auto;margin-bottom:16px">
+          <div id="seat-editor-grid" style="display:inline-grid;gap:6px"></div>
+          <div style="text-align:center;margin-top:10px">
+            <div style="background:#2c4a2e;color:#b8d4ba;display:inline-block;padding:5px 48px;border-radius:5px;font-size:11px;font-weight:500;letter-spacing:.1em">黒　板</div>
+          </div>
+        </div>
+        <div style="border-top:1px solid var(--border);padding-top:14px">
+          <div style="font-size:11px;color:var(--text-muted);font-weight:600;letter-spacing:.05em;margin-bottom:8px">未配置の生徒（ここからドラッグ）</div>
+          <div id="seat-unplaced-tray" style="display:flex;flex-wrap:wrap;gap:6px;min-height:40px;padding:8px;background:var(--surface2);border:1.5px dashed var(--border);border-radius:6px" ondragover="trayDragOver(event)" ondragleave="trayDragLeave()" ondrop="trayDrop(event)"></div>
+        </div>
+      </div>
+      <div class="card" style="padding:0;overflow:hidden;">
+        <table><thead><tr><th style="width:70px">番号</th><th>氏名</th></tr></thead>
+        <tbody id="students-body"></tbody></table>
+        <div id="students-empty" class="empty-state" style="display:none"><div class="big">👤</div><p>名簿が読み込まれていません</p></div>
+      </div>
+    </div>
+
+    <!-- 集計・出力 -->
+    <div id="page-export" class="page">
+      <h2>集計・出力</h2>
+      <p class="subtitle">期間を指定してCSVを出力します</p>
+      <div class="export-grid">
+        <div class="export-card">
+          <h4>📅 月別集計</h4>
+          <div class="row">
+            <select id="export-year"></select><span>年</span>
+            <select id="export-month">
+              <option value="1">1月</option><option value="2">2月</option><option value="3">3月</option>
+              <option value="4">4月</option><option value="5">5月</option><option value="6">6月</option>
+              <option value="7">7月</option><option value="8">8月</option><option value="9">9月</option>
+              <option value="10">10月</option><option value="11">11月</option><option value="12">12月</option>
+            </select><span>月</span>
+          </div>
+          <div class="row">
+            <label style="font-size:12px">出力形式</label>
+            <select id="fmt-monthly"><option value="count" selected>件数集計</option><option value="cross">クロス集計</option></select>
+          </div>
+          <button class="btn btn-primary" onclick="exportMonthly()">CSV出力</button>
+        </div>
+        <div class="export-card">
+          <h4>📆 週別集計</h4>
+          <div class="row">
+            <label style="font-size:12px">週の開始日</label>
+            <div class="date-display date-display-sm" id="dd-week" onclick="openCal('week',event)">
+              <span>📅</span><span id="dd-week-text">—</span>
+            </div>
+          </div>
+          <div class="row">
+            <label style="font-size:12px">出力形式</label>
+            <select id="fmt-weekly"><option value="count" selected>件数集計</option><option value="cross">クロス集計</option></select>
+          </div>
+          <button class="btn btn-primary" onclick="exportWeekly()">CSV出力</button>
+        </div>
+        <div class="export-card" style="grid-column:1/-1">
+          <h4>🗓 期間指定</h4>
+          <div class="row">
+            <div class="date-display date-display-sm" id="dd-from" onclick="openCal('from',event)"><span>📅</span><span id="dd-from-text">—</span></div>
+            <span>〜</span>
+            <div class="date-display date-display-sm" id="dd-to" onclick="openCal('to',event)"><span>📅</span><span id="dd-to-text">—</span></div>
+          </div>
+          <div class="row">
+            <label style="font-size:12px">出力形式</label>
+            <select id="fmt-range"><option value="count" selected>件数集計</option><option value="cross">クロス集計</option></select>
+          </div>
+          <button class="btn btn-primary" onclick="exportRange()">CSV出力</button>
+        </div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <h4 style="font-size:14px;margin-bottom:12px">📈 全期間サマリー</h4>
+        <div id="summary-stats"></div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <h4 style="font-size:14px;margin-bottom:4px">💾 データのバックアップ／リストア</h4>
+        <p style="font-size:12px;color:var(--text-muted);margin-bottom:12px">JSONファイルで全データを保存・復元できます。別PCへの移行にも使用できます。</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <button class="btn btn-primary" onclick="exportJSON()">📤 JSONエクスポート</button>
+          <label class="file-label">📥 JSONインポート<input type="file" accept=".json" style="display:none" onchange="importJSON(this)"></label>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- カレンダーポップアップ -->
+<div id="cal-overlay" style="position:fixed;inset:0;z-index:100;display:none" onclick="closeCal()"></div>
+<div id="cal-popup" class="cal-popup" style="display:none">
+  <div class="cal-header">
+    <button class="cal-nav" onclick="calMove(-1);event.stopPropagation()">◀</button>
+    <span class="cal-title" id="cal-title"></span>
+    <button class="cal-nav" onclick="calMove(1);event.stopPropagation()">▶</button>
+  </div>
+  <div class="cal-grid" id="cal-grid"></div>
+</div>
+
+<div id="seat-popup-overlay" class="seat-popup-overlay" style="display:none" onclick="closeSeatPopup()"></div>
+<div id="seat-popup" class="seat-popup" style="display:none">
+  <div class="seat-popup-header">
+    <span class="seat-popup-num" id="sp-num"></span>
+    <span class="seat-popup-name" id="sp-name"></span>
+  </div>
+  <div class="seat-popup-btns" id="sp-btns"></div>
+  <textarea class="seat-popup-note" id="sp-note" rows="2" placeholder="備考（任意）" oninput="spNoteInput(this.value)"></textarea>
+  <button class="seat-popup-close" onclick="closeSeatPopup()">閉じる</button>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const STATUSES  = ['欠席','遅刻','早退','公欠','出停'];
+const STATUS_KEY = {'欠席':'absent','遅刻':'late','早退':'early','公欠':'official','出停':'suspension'};
+const DOW_JP = ['日','月','火','水','木','金','土'];
+
+// ── MULTI-CLASS STATE ────────────────────
+let classes = {};          // { className: {students,records,holidays,seatLayout} }
+let currentClass = '';     // 現在選択中のクラス名
+
+// 現在クラスのデータへのショートカット（参照で書き換える）
+let students = [], records = {}, holidays = {}, seatLayout = [];
+
+let currentDate = todayStr();
+let expWeek='', expFrom='', expTo='';
+let currentView = 'list';
+let spStudentId = null;
+
+function classData() { return classes[currentClass]; }
+
+function syncFromClass() {
+  const d = classData();
+  if (!d) return;
+  students   = d.students;
+  records    = d.records;
+  holidays   = d.holidays;
+  seatLayout = d.seatLayout;
+}
+
+function syncToClass() {
+  if (!currentClass) return;
+  classes[currentClass] = { students, records, holidays, seatLayout };
+}
+
+// ── STORAGE ──────────────────────────────
+function lsOk() {
+  try { localStorage.setItem('_t','1'); localStorage.removeItem('_t'); return true; }
+  catch(e) { return false; }
+}
+function save() {
+  if (!lsOk()) { toast('⚠ データを保存できません'); return; }
+  syncToClass();
+  localStorage.setItem('att_classes',      JSON.stringify(classes));
+  localStorage.setItem('att_currentClass', currentClass);
+}
+function load() {
+  if (!lsOk()) return;
+  try {
+    classes      = JSON.parse(localStorage.getItem('att_classes') || 'null') || {};
+    currentClass = localStorage.getItem('att_currentClass') || '';
+
+    // 旧フォーマット移行
+    const legacyS = localStorage.getItem('att_s');
+    if (legacyS && Object.keys(classes).length === 0) {
+      classes['クラス1'] = {
+        students:   JSON.parse(legacyS || '[]'),
+        records:    JSON.parse(localStorage.getItem('att_r') || '{}'),
+        holidays:   JSON.parse(localStorage.getItem('att_h') || '{}'),
+        seatLayout: JSON.parse(localStorage.getItem('att_l') || '[]'),
+      };
+      currentClass = 'クラス1';
+    }
+    if (Object.keys(classes).length === 0) {
+      classes['クラス1'] = emptyClassData();
+      currentClass = 'クラス1';
+    }
+    if (!classes[currentClass]) currentClass = Object.keys(classes)[0];
+    syncFromClass();
+  } catch(e) { classes={}; currentClass=''; students=[]; records={}; holidays={}; seatLayout=[]; }
+}
+
+function emptyClassData() {
+  return { students:[], records:{}, holidays:{}, seatLayout:[] };
+}
+
+// ── DATE HELPERS ─────────────────────────
+function todayStr() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+function parseDate(s) { const [y,m,d]=s.split('-').map(Number); return new Date(y,m-1,d); }
+function dow(s) { return parseDate(s).getDay(); }
+function isHol(s) { return !!holidays[s]; }
+function dateColorClass(s) {
+  if (isHol(s)) return 'is-holiday';
+  const d=dow(s); if(d===0) return 'is-sun'; if(d===6) return 'is-sat'; return '';
+}
+function fmtJP(s) {
+  const d=parseDate(s);
+  return `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日（${DOW_JP[d.getDay()]}）`;
+}
+
+// ── CLASS MANAGEMENT ─────────────────────
+function renderNavClasses() {
+  const list = document.getElementById('nav-class-list');
+  if (!list) return;
+  const names = Object.keys(classes);
+  list.innerHTML = names.map(name => {
+    const active = name === currentClass ? 'active' : '';
+    return `<div class="nav-class-item ${active}" onclick="switchClass('${escHtml(name)}')">
+      <span class="class-name">${escHtml(name)}</span>
+      <button class="del-btn" onclick="deleteClass('${escHtml(name)}');event.stopPropagation()" title="削除">✕</button>
+    </div>`;
+  }).join('');
+  // バッジ更新
+  const badge = document.getElementById('current-class-badge');
+  if (badge) badge.textContent = currentClass ? `— ${currentClass}` : '';
+}
+
+function escHtml(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+
+function switchClass(name) {
+  if (!classes[name]) return;
+  syncToClass();           // 現在の変更を保存
+  currentClass = name;
+  syncFromClass();
+  save();
+  renderNavClasses();
+  renderAttendance();
+  if (currentView === 'seat') renderSeating();
+  // 名簿管理ページが開いていれば更新
+  const studPage = document.getElementById('page-students');
+  if (studPage && studPage.classList.contains('active')) renderStudentsPage();
+}
+
+function addClassFromNav() {
+  const input = document.getElementById('nav-class-input');
+  const name  = input.value.trim();
+  if (!name) return;
+  if (classes[name]) { toast(`「${name}」はすでに存在します`); return; }
+  classes[name] = emptyClassData();
+  input.value = '';
+  switchClass(name);
+  toast(`「${name}」を追加しました`);
+}
+
+function deleteClass(name) {
+  if (Object.keys(classes).length <= 1) { toast('最後のクラスは削除できません'); return; }
+  if (!confirm(`「${name}」とそのデータをすべて削除しますか？`)) return;
+  delete classes[name];
+  if (currentClass === name) {
+    currentClass = Object.keys(classes)[0];
+    syncFromClass();
+  }
+  save();
+  renderNavClasses();
+  renderAttendance();
+}
+
+// ── NAVIGATION ───────────────────────────
+function switchPage(id) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  document.querySelector(`.nav-item[data-page="${id}"]`).classList.add('active');
+  if (id==='students') renderStudentsPage();
+  if (id==='export')   renderExportPage();
+}
+
+// ── CALENDAR ─────────────────────────────
+let calY, calM, calTarget;
+
+function openCal(target, ev) {
+  ev.stopPropagation();
+  calTarget = target;
+  const ref = target==='main' ? currentDate
+            : target==='week' ? (expWeek||todayStr())
+            : target==='from' ? (expFrom||todayStr())
+            : (expTo||todayStr());
+  const d = parseDate(ref);
+  calY = d.getFullYear(); calM = d.getMonth();
+  renderCalGrid();
+
+  const anchor = ev.currentTarget.getBoundingClientRect();
+  const popup  = document.getElementById('cal-popup');
+  popup.style.display = '';
+  document.getElementById('cal-overlay').style.display = '';
+
+  // 位置を確定（表示後にサイズが確定する）
+  requestAnimationFrame(() => {
+    let top  = anchor.bottom + 4;
+    let left = anchor.left;
+    const pw = popup.offsetWidth, ph = popup.offsetHeight;
+    if (left + pw > window.innerWidth - 8)  left = window.innerWidth - pw - 8;
+    if (top  + ph > window.innerHeight - 8) top  = anchor.top - ph - 4;
+    popup.style.top  = top  + 'px';
+    popup.style.left = left + 'px';
+  });
+}
+
+function closeCal() {
+  document.getElementById('cal-popup').style.display = 'none';
+  document.getElementById('cal-overlay').style.display = 'none';
+}
+
+function calMove(delta) {
+  calM += delta;
+  if (calM < 0)  { calM=11; calY--; }
+  if (calM > 11) { calM=0;  calY++; }
+  renderCalGrid();
+}
+
+function renderCalGrid() {
+  document.getElementById('cal-title').textContent = `${calY}年${calM+1}月`;
+  const selDate = calTarget==='main' ? currentDate
+                : calTarget==='week' ? expWeek
+                : calTarget==='from' ? expFrom : expTo;
+  const today = todayStr();
+  const first = new Date(calY, calM, 1);
+  const last  = new Date(calY, calM+1, 0);
+
+  let html = ['日','月','火','水','木','金','土']
+    .map((d,i)=>`<div class="cal-dow ${i===0?'sun':i===6?'sat':''}">${d}</div>`).join('');
+
+  // 空白
+  for (let i=0; i<first.getDay(); i++) html += '<div class="cal-day cal-empty"></div>';
+
+  for (let day=1; day<=last.getDate(); day++) {
+    const s = `${calY}-${String(calM+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+    const d = dow(s);
+    let cls = 'cal-day';
+    if (s===selDate) cls += ' cal-selected';
+    else if (isHol(s)) cls += ' cal-holiday';
+    else if (d===0)    cls += ' cal-sun';
+    else if (d===6)    cls += ' cal-sat';
+    if (s===today) cls += ' cal-today';
+    if (records[s] && Object.keys(records[s]).length) cls += ' cal-has-rec';
+    const tip = holidays[s] ? ` title="${holidays[s]}"` : '';
+    html += `<div class="${cls}"${tip} onclick="selectDay('${s}');event.stopPropagation()">${day}</div>`;
+  }
+  document.getElementById('cal-grid').innerHTML = html;
+}
+
+function selectDay(s) {
+  if (calTarget==='main') {
+    currentDate = s; updateDateDisplay(); renderAttendance();
+  } else {
+    if (calTarget==='week') { expWeek=s; setDDText('dd-week-text',s); }
+    if (calTarget==='from') { expFrom=s; setDDText('dd-from-text',s); }
+    if (calTarget==='to')   { expTo=s;   setDDText('dd-to-text',s); }
+  }
+  closeCal();
+}
+
+function setDDText(id,s) { document.getElementById(id).textContent = s; }
+
+function updateDateDisplay() {
+  const el  = document.getElementById('date-display');
+  const txt = document.getElementById('date-display-text');
+  txt.textContent = fmtJP(currentDate);
+  el.className = 'date-display ' + dateColorClass(currentDate);
+}
+
+function changeDate(delta) {
+  const d = parseDate(currentDate); d.setDate(d.getDate()+delta);
+  currentDate = dateToStr(d);
+  updateDateDisplay(); renderAttendance();
+}
+function goToday() { currentDate=todayStr(); updateDateDisplay(); renderAttendance(); }
+
+// ── VIEW SWITCH ──────────────────────────
+function switchView(v) {
+  currentView = v;
+  document.getElementById('view-list').style.display = v==='list' ? '' : 'none';
+  document.getElementById('view-seat').style.display = v==='seat' ? '' : 'none';
+  document.getElementById('tab-list').classList.toggle('active', v==='list');
+  document.getElementById('tab-seat').classList.toggle('active', v==='seat');
+  if (v==='seat') renderSeating();
+}
+
+// ── ATTENDANCE ───────────────────────────
+function renderAttendance() {
+  const date = currentDate;
+  const dayRec = records[date]||{};
+  const tbody  = document.getElementById('attendance-body');
+
+  if (!students.length) {
+    tbody.innerHTML = `<tr><td colspan="4"><div class="empty-state"><div class="big">👥</div><p>名簿を読み込んでください</p></div></td></tr>`;
+    document.getElementById('stats-grid').innerHTML=''; return;
+  }
+
+  const cnt = Object.fromEntries(STATUSES.map(s=>[s,0]));
+  students.forEach(s => {
+    const rec=dayRec[s.id]||{}; const st=typeof rec==='string'?rec:rec.status;
+    if(st) cnt[st]=(cnt[st]||0)+1;
+  });
+  const total = Object.values(cnt).reduce((a,b)=>a+b,0);
+  const present = students.length - total;
+
+  document.getElementById('stats-grid').innerHTML = `
+    <div class="stat-box"><div class="num" style="color:var(--present)">${present}</div><div class="lbl">出席</div></div>
+    ${STATUSES.map(s=>`<div class="stat-box"><div class="num" style="color:var(--${STATUS_KEY[s]})">${cnt[s]}</div><div class="lbl">${s}</div></div>`).join('')}
+    <div class="stat-box"><div class="num">${students.length}</div><div class="lbl">在籍</div></div>`;
+
+  tbody.innerHTML = students.map(s => {
+    const rec=dayRec[s.id]||{};
+    const cur   = typeof rec==='string'?rec:(rec.status||null);
+    const note  = typeof rec==='string'?'':(rec.note||'');
+    const btns  = STATUSES.map(st=>{
+      const cls = cur===st?`active-${STATUS_KEY[st]}`:'inactive';
+      return `<button class="status-btn ${cls}" onclick="setSt('${date}','${s.id}','${st}')">${st}</button>`;
+    }).join('');
+    const ne = note.replace(/"/g,'&quot;');
+    return `<tr class="student-row">
+      <td>${s.id}</td><td>${s.name}</td>
+      <td><div class="status-group">${btns}</div></td>
+      <td><input type="text" placeholder="備考" value="${ne}"
+        onchange="setNote('${date}','${s.id}',this.value)"
+        style="width:100%;border:1px solid var(--border);border-radius:4px;padding:4px 7px;font-size:12px;font-family:inherit;background:var(--surface2)"></td>
+    </tr>`;
+  }).join('');
+}
+
+function setSt(date, id, status) {
+  if (!records[date]) records[date]={};
+  const rec  = records[date][id]||{};
+  const cur  = typeof rec==='string'?rec:rec.status;
+  const note = typeof rec==='string'?'':(rec.note||'');
+  if (cur===status) {
+    records[date][id] = note?{note}:undefined;
+    if (!note) delete records[date][id];
+  } else {
+    records[date][id] = note?{status,note}:{status};
+  }
+  if (records[date] && !Object.keys(records[date]).length) delete records[date];
+  save(); renderAttendance();
+  if (currentView==='seat') renderSeating();
+}
+
+function setNote(date, id, note) {
+  if (!records[date]) records[date]={};
+  const rec    = records[date][id]||{};
+  const status = typeof rec==='string'?rec:(rec.status||null);
+  const t = note.trim();
+  if (!status&&!t) { delete records[date][id]; }
+  else records[date][id] = t?(status?{status,note:t}:{note:t}):{status};
+  if (records[date]&&!Object.keys(records[date]).length) delete records[date];
+  save();
+}
+
+// ── SEATING CHART ─────────────────────────
+function renderSeating() {
+  const area = document.getElementById('seating-area');
+  if (!students.length) {
+    area.innerHTML = `<div class="empty-state card"><div class="big">👥</div><p>名簿を読み込んでください</p></div>`;
+    return;
+  }
+  if (!seatLayout.length) {
+    area.innerHTML = `<div class="empty-state card"><div class="big">🪑</div><p>座席配置を設定してください<br><span style="font-size:11px;color:var(--text-muted)">名簿管理 → 座席配置エディタ でドラッグ＆ドロップ</span></p></div>`;
+    return;
+  }
+
+  const date = currentDate;
+  const dayRec = records[date]||{};
+  const studentMap = Object.fromEntries(students.map(s=>[s.id, s]));
+
+  // グリッドの行・列の最大値を求める
+  let maxR=0, maxC=0;
+  seatLayout.forEach(({row,col})=>{ if(row>maxR)maxR=row; if(col>maxC)maxC=col; });
+
+  // (row,col) → id の逆引きマップ
+  const posMap = {};
+  seatLayout.forEach(({row,col,id})=>{ posMap[`${row},${col}`]=id; });
+
+  let html = `<div class="seating-wrap">
+    <div class="seating-grid-wrap">
+    <div class="seating-grid" style="grid-template-columns:repeat(${maxC},84px);grid-template-rows:repeat(${maxR},68px)">`;
+
+  for (let r=1; r<=maxR; r++) {
+    for (let c=1; c<=maxC; c++) {
+      const sid = posMap[`${r},${c}`];
+      if (!sid) {
+        html += `<div class="seat seat-empty"></div>`;
+        continue;
+      }
+      const st = getSt(date, sid);
+      const nt = getNt(date, sid);
+      const stKey = st ? STATUS_KEY[st] : '';
+      const stClass = stKey ? `st-${stKey}` : '';
+      const stu = studentMap[sid];
+      const name = stu ? stu.name : sid;
+      const label = st || '出席';
+      const noteIcon = nt ? '<div class="seat-note-dot"></div>' : '';
+      html += `<div class="seat ${stClass}" onclick="openSeatPopup('${sid}',event)">
+        ${noteIcon}
+        <div class="seat-num">${sid}</div>
+        <div class="seat-name">${name}</div>
+        <div class="seat-badge">${st ? label : ''}</div>
+      </div>`;
+    }
+  }
+  html += `</div></div>
+    <div class="seating-blackboard">黒　板</div>
+  </div>`;
+  area.innerHTML = html;
+}
+
+// ── SEAT POPUP ────────────────────────────
+function openSeatPopup(id, ev) {
+  ev.stopPropagation();
+  spStudentId = id;
+  const date = currentDate;
+  const stu = students.find(s=>s.id===id);
+  document.getElementById('sp-num').textContent  = id;
+  document.getElementById('sp-name').textContent = stu ? stu.name : id;
+  document.getElementById('sp-note').value = getNt(date, id);
+
+  const curSt = getSt(date, id);
+  const btns = STATUSES.map(st => {
+    const key = STATUS_KEY[st];
+    const active = curSt===st ? `spb-${key}` : 'spb-inactive';
+    return `<button class="seat-popup-btn ${active}" onclick="spSetSt('${st}')">${st}</button>`;
+  });
+  // 出席（クリアボタン）
+  btns.push(`<button class="seat-popup-btn ${!curSt?'spb-present':'spb-inactive'}" onclick="spSetSt('')" style="grid-column:1/-1">✓ 出席（クリア）</button>`);
+  document.getElementById('sp-btns').innerHTML = btns.join('');
+
+  // ポップアップを座席の近くに表示
+  const popup = document.getElementById('seat-popup');
+  popup.style.display = '';
+  document.getElementById('seat-popup-overlay').style.display = '';
+
+  const anchor = ev.currentTarget.getBoundingClientRect();
+  requestAnimationFrame(() => {
+    const pw = popup.offsetWidth, ph = popup.offsetHeight;
+    let top  = anchor.bottom + 6;
+    let left = anchor.left;
+    if (left + pw > window.innerWidth - 8)  left = window.innerWidth - pw - 8;
+    if (top  + ph > window.innerHeight - 8) top  = anchor.top - ph - 6;
+    if (top < 8) top = 8;
+    popup.style.top  = top  + 'px';
+    popup.style.left = left + 'px';
+  });
+}
+
+function spSetSt(st) {
+  if (!spStudentId) return;
+  const date = currentDate;
+  if (!records[date]) records[date]={};
+  const note = getNt(date, spStudentId);
+  if (!st) {
+    records[date][spStudentId] = note ? {note} : undefined;
+    if (!note) delete records[date][spStudentId];
+  } else {
+    records[date][spStudentId] = note ? {status:st, note} : {status:st};
+  }
+  if (records[date] && !Object.keys(records[date]).length) delete records[date];
+  save();
+  // ポップアップのボタンを更新
+  const curSt = getSt(date, spStudentId);
+  const btns = STATUSES.map(s => {
+    const key = STATUS_KEY[s];
+    const active = curSt===s ? `spb-${key}` : 'spb-inactive';
+    return `<button class="seat-popup-btn ${active}" onclick="spSetSt('${s}')">${s}</button>`;
+  });
+  btns.push(`<button class="seat-popup-btn ${!curSt?'spb-present':'spb-inactive'}" onclick="spSetSt('')" style="grid-column:1/-1">✓ 出席（クリア）</button>`);
+  document.getElementById('sp-btns').innerHTML = btns.join('');
+  // 統計と座席を更新（ポップアップは閉じない）
+  renderAttendance();
+  renderSeating();
+}
+
+function spNoteInput(val) {
+  if (!spStudentId) return;
+  setNote(currentDate, spStudentId, val);
+  renderSeating();
+}
+
+function closeSeatPopup() {
+  document.getElementById('seat-popup').style.display = 'none';
+  document.getElementById('seat-popup-overlay').style.display = 'none';
+  spStudentId = null;
+}
+
+// ── SEAT EDITOR (drag & drop) ─────────────
+let dragSrcId   = null; // dragged student id
+let dragSrcCell = null; // 'grid:r,c' or 'tray'
+
+function seatEditorGridSize() {
+  const cols = Math.max(1, Math.min(12, parseInt(document.getElementById('seat-cols').value)||7));
+  const rows = Math.max(1, Math.min(12, parseInt(document.getElementById('seat-rows').value)||6));
+  return {rows, cols};
+}
+
+function resizeSeatGrid() {
+  const {rows, cols} = seatEditorGridSize();
+  // 範囲外の座席を除去
+  seatLayout = seatLayout.filter(s => s.row <= rows && s.col <= cols);
+  save(); renderSeatEditor();
+}
+
+function renderSeatEditor() {
+  const grid = document.getElementById('seat-editor-grid');
+  const tray = document.getElementById('seat-unplaced-tray');
+  const cnt  = document.getElementById('seat-count');
+  if (!grid) return;
+
+  const {rows, cols} = seatEditorGridSize();
+  grid.style.gridTemplateColumns = `repeat(${cols}, 76px)`;
+  grid.style.gridTemplateRows    = `repeat(${rows}, 60px)`;
+
+  // 座席マップ
+  const posMap = {};
+  seatLayout.forEach(s => { posMap[`${s.row},${s.col}`] = s.id; });
+
+  // 配置済みIDセット
+  const placed = new Set(seatLayout.map(s => s.id));
+
+  // グリッド描画
+  let html = '';
+  for (let r = 1; r <= rows; r++) {
+    for (let c = 1; c <= cols; c++) {
+      const key = `${r},${c}`;
+      const sid = posMap[key];
+      const stu = sid ? students.find(s => s.id === sid) : null;
+      const occupied = sid ? 'occupied' : '';
+      html += `<div class="se-cell ${occupied}" data-pos="${key}"
+        ondragover="seDragOver(event)" ondragleave="seDragLeave(event)" ondrop="seDrop(event,'grid:${key}')">`;
+      if (stu) {
+        html += `<div class="se-card" draggable="true"
+          ondragstart="seDragStart(event,'${stu.id}','grid:${key}')"
+          ondragend="seDragEnd(event)">
+          <div class="sc-num">${stu.id}</div>
+          <div class="sc-name">${stu.name}</div>
+        </div>`;
+      }
+      html += `</div>`;
+    }
+  }
+  grid.innerHTML = html;
+
+  // トレイ描画（未配置）
+  const unplaced = students.filter(s => !placed.has(s.id));
+  tray.innerHTML = unplaced.length
+    ? unplaced.map(s => `<div class="tray-card" draggable="true"
+        ondragstart="seDragStart(event,'${s.id}','tray')"
+        ondragend="seDragEnd(event)">
+        <span class="tc-num">${s.id}</span>${s.name}
+      </div>`).join('')
+    : `<span style="font-size:12px;color:var(--text-muted)">全員配置済み ✓</span>`;
+
+  cnt.textContent = seatLayout.length ? `${seatLayout.length}席配置済み` : '';
+}
+
+function seDragStart(ev, id, src) {
+  dragSrcId   = id;
+  dragSrcCell = src;
+  ev.dataTransfer.effectAllowed = 'move';
+  requestAnimationFrame(() => ev.target.classList.add('dragging'));
+}
+function seDragEnd(ev) {
+  ev.target.classList.remove('dragging');
+}
+function seDragOver(ev) {
+  ev.preventDefault();
+  ev.dataTransfer.dropEffect = 'move';
+  ev.currentTarget.classList.add('dragover');
+}
+function seDragLeave(ev) {
+  ev.currentTarget.classList.remove('dragover');
+}
+
+function seDrop(ev, target) {
+  ev.preventDefault();
+  ev.currentTarget.classList.remove('dragover');
+  if (!dragSrcId) return;
+
+  if (target === 'tray') {
+    // グリッドからトレイへ → 配置を削除
+    seatLayout = seatLayout.filter(s => s.id !== dragSrcId);
+  } else {
+    // グリッドのセルへ
+    const [, pos] = target.split(':');
+    const [r, c]  = pos.split(',').map(Number);
+    // ターゲットにすでに別の生徒がいれば入れ替え
+    const existingIdx = seatLayout.findIndex(s => s.row===r && s.col===c);
+    const existingSid = existingIdx >= 0 ? seatLayout[existingIdx].id : null;
+
+    // ドラッグ元がグリッドなら元セルを空に（または入れ替え）
+    if (dragSrcCell !== 'tray') {
+      const [, srcPos] = dragSrcCell.split(':');
+      const [sr, sc]   = srcPos.split(',').map(Number);
+      seatLayout = seatLayout.filter(s => !(s.row===sr && s.col===sc));
+      // 入れ替え：既存の生徒を元セルへ
+      if (existingSid) seatLayout.push({row:sr, col:sc, id:existingSid});
+    }
+    // ドラッグ先に配置（既存を削除してから追加）
+    seatLayout = seatLayout.filter(s => s.id !== dragSrcId);
+    if (existingIdx >= 0 && dragSrcCell === 'tray') {
+      // トレイからのドロップで既存あり → 既存をトレイへ戻す（削除）
+      seatLayout = seatLayout.filter(s => !(s.row===r && s.col===c));
+    }
+    seatLayout.push({row:r, col:c, id:dragSrcId});
+  }
+
+  dragSrcId   = null;
+  dragSrcCell = null;
+  save(); renderSeatEditor();
+  if (currentView==='seat') renderSeating();
+}
+
+function clearSeats() {
+  if (!confirm('座席配置データを削除しますか？')) return;
+  seatLayout=[]; save(); renderSeatEditor();
+  if (currentView==='seat') renderSeating();
+  toast('座席配置をクリアしました');
+}
+
+// トレイ自体へのドロップ
+function trayDragOver(ev) { ev.preventDefault(); document.getElementById('seat-unplaced-tray').classList.add('dragover'); }
+function trayDragLeave()   { document.getElementById('seat-unplaced-tray').classList.remove('dragover'); }
+function trayDrop(ev)      { document.getElementById('seat-unplaced-tray').classList.remove('dragover'); seDrop(ev,'tray'); }
+
+function loadStudentCSV(input) {
+  const f=input.files[0]; if(!f) return;
+  const r=new FileReader(); r.onload=e=>parseStudentCSV(e.target.result); r.readAsText(f,'UTF-8');
+}
+function dropStudentCSV(e) {
+  e.preventDefault(); dzLeave('dz-student');
+  const f=e.dataTransfer.files[0];
+  if (!f||!f.name.endsWith('.csv')) { toast('CSVファイルを選択してください'); return; }
+  const r=new FileReader(); r.onload=ev=>parseStudentCSV(ev.target.result); r.readAsText(f,'UTF-8');
+}
+function parseStudentCSV(text) {
+  const parsed=[];
+  text.trim().split(/\r?\n/).forEach((line,i)=>{
+    const cols=line.split(',').map(c=>c.trim().replace(/^"|"$/g,''));
+    const id=cols[0],name=cols[1];
+    if(!id||!name) return; if(i===0&&isNaN(id)) return;
+    parsed.push({id,name});
+  });
+  if (!parsed.length) { toast('生徒データが見つかりませんでした'); return; }
+  students=parsed; save(); renderStudentsPage(); renderAttendance();
+  toast(`${students.length}名の名簿を読み込みました`);
+}
+function clearStudents() {
+  if (!confirm('名簿と出欠データをすべて削除しますか？')) return;
+  students=[]; records={}; save(); renderStudentsPage(); renderAttendance();
+  toast('データをクリアしました');
+}
+function renderStudentsPage() {
+  const tbody=document.getElementById('students-body');
+  const empty=document.getElementById('students-empty');
+  const cnt  =document.getElementById('student-count');
+  const scnt =document.getElementById('seat-count');
+  if (!students.length) { tbody.innerHTML=''; empty.style.display=''; cnt.textContent=''; }
+  else { empty.style.display='none'; cnt.textContent=`${students.length}名`;
+    tbody.innerHTML=students.map(s=>`<tr><td>${s.id}</td><td>${s.name}</td></tr>`).join(''); }
+  renderHolidayTags();
+  renderSeatEditor();
+}
+
+// ── HOLIDAYS ─────────────────────────────
+function loadHolidayCSV(input) {
+  const f=input.files[0]; if(!f) return;
+  const r=new FileReader(); r.onload=e=>parseHolidayCSV(e.target.result); r.readAsText(f,'UTF-8');
+}
+function dropHolidayCSV(e) {
+  e.preventDefault(); dzLeave('dz-holiday');
+  const f=e.dataTransfer.files[0];
+  if (!f||!f.name.endsWith('.csv')) { toast('CSVファイルを選択してください'); return; }
+  const r=new FileReader(); r.onload=ev=>parseHolidayCSV(ev.target.result); r.readAsText(f,'UTF-8');
+}
+function parseHolidayCSV(text) {
+  let count=0;
+  text.trim().split(/\r?\n/).forEach((line,i)=>{
+    const cols=line.split(',').map(c=>c.trim().replace(/^"|"$/g,''));
+    const date=cols[0], name=cols[1]||'休日';
+    if (!date||!/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+    holidays[date]=name; count++;
+  });
+  if (!count) { toast('休日データが見つかりませんでした'); return; }
+  save(); renderHolidayTags(); updateDateDisplay();
+  toast(`${count}件の休日を登録しました`);
+}
+function clearHolidays() {
+  if (!confirm('休日データをすべて削除しますか？')) return;
+  holidays={}; save(); renderHolidayTags(); updateDateDisplay();
+  toast('休日データをクリアしました');
+}
+function renderHolidayTags() {
+  const el =document.getElementById('holiday-tags');
+  const cnt=document.getElementById('holiday-count');
+  const keys=Object.keys(holidays).sort();
+  cnt.textContent = keys.length?`${keys.length}件登録済み`:'';
+  el.innerHTML = keys.slice(0,40).map(d=>`<div class="holiday-tag">${d} ${holidays[d]}</div>`).join('')
+    +(keys.length>40?`<div class="holiday-tag">…他${keys.length-40}件</div>`:'');
+}
+
+function dzOver(e,id) { e.preventDefault(); document.getElementById(id).classList.add('dragover'); }
+function dzLeave(id)   { document.getElementById(id).classList.remove('dragover'); }
+
+// ── EXPORT ───────────────────────────────
+function renderExportPage() {
+  const now=new Date();
+  const ySel=document.getElementById('export-year');
+  ySel.innerHTML='';
+  for(let y=now.getFullYear()-2;y<=now.getFullYear()+1;y++)
+    ySel.innerHTML+=`<option value="${y}" ${y===now.getFullYear()?'selected':''}>${y}</option>`;
+  document.getElementById('export-month').value=now.getMonth()+1;
+
+  if (!expWeek) { const m=new Date(now); m.setDate(now.getDate()-(now.getDay()||7)+1); expWeek=dateToStr(m); }
+  if (!expFrom) expFrom=dateToStr(new Date(now.getFullYear(),now.getMonth(),1));
+  if (!expTo)   expTo=todayStr();
+  setDDText('dd-week-text',expWeek); setDDText('dd-from-text',expFrom); setDDText('dd-to-text',expTo);
+  renderSummaryStats();
+}
+
+function renderSummaryStats() {
+  const cnt=Object.fromEntries(STATUSES.map(s=>[s,0])); let days=0;
+  Object.keys(records).forEach(date=>{ days++;
+    Object.values(records[date]).forEach(rec=>{ const st=typeof rec==='string'?rec:rec.status; if(st&&cnt[st]!==undefined)cnt[st]++; });
+  });
+  const el=document.getElementById('summary-stats');
+  if (!days) { el.innerHTML='<p style="color:var(--text-muted);font-size:13px">記録がありません</p>'; return; }
+  el.innerHTML=`<div style="display:flex;gap:10px;flex-wrap:wrap">
+    ${STATUSES.map(s=>`<div class="summary-chip badge badge-${STATUS_KEY[s]}">${s}: ${cnt[s]}件</div>`).join('')}
+    <div class="summary-chip" style="background:#f0f0f0;color:#555">記録日数: ${days}日</div></div>`;
+}
+
+function dateToStr(d) {
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+function getDates(from,to) {
+  const dates=[],cur=parseDate(from),end=parseDate(to);
+  while(cur<=end){ dates.push(dateToStr(cur)); cur.setDate(cur.getDate()+1); }
+  return dates;
+}
+function getSt(date,id) { const r=records[date]&&records[date][id]; if(!r)return''; return typeof r==='string'?r:(r.status||''); }
+function getNt(date,id) { const r=records[date]&&records[date][id]; if(!r)return''; return typeof r==='string'?'':(r.note||''); }
+function cc(v) {
+  if (v == null) return '';
+  const s = String(v);
+  if (s.includes(',') || s.includes('"') || s.includes('\\n')) {
+    return '"' + s.replace(/"/g, '""'  ) + '"';
+  }
+  return s;
+}
+
+const COUNT_COLS = ['欠席','遅刻','早退','出停','公欠'];
+function buildCount(dates) {
+  const hdr=['番号','氏名',...COUNT_COLS,'備考'];
+  const rows=students.map(s=>{
+    const cnt=Object.fromEntries(COUNT_COLS.map(st=>[st,0])); const nl=[];
+    dates.forEach(d=>{ const st=getSt(d,s.id); if(st&&cnt[st]!==undefined)cnt[st]++; const n=getNt(d,s.id); if(n)nl.push(`${d}：${n}`); });
+    return [s.id,s.name,...COUNT_COLS.map(st=>cnt[st]),nl.join(' / ')];
+  });
+  return [hdr,...rows].map(r=>r.map(cc).join(',')).join('\n');
+}
+function buildCross(dates) {
+  const hdr=['番号','氏名',...dates];
+  const rows=students.map(s=>[s.id,s.name,...dates.map(d=>getSt(d,s.id)||'出席')]);
+  const nhdr=['番号','氏名',...dates.map(d=>d+'_備考')];
+  const nrows=students.map(s=>[s.id,s.name,...dates.map(d=>getNt(d,s.id))]);
+  return [[hdr,...rows],[],[nhdr,...nrows]].flat().map(r=>Array.isArray(r)?r.map(cc).join(','):'').join('\n');
+}
+function dlCSV(csv,fn) {
+  const b=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'});
+  const u=URL.createObjectURL(b),a=document.createElement('a');
+  a.href=u; a.download=fn; a.click(); URL.revokeObjectURL(u);
+  toast(`${fn} を出力しました`);
+}
+
+function exportMonthly() {
+  const y=document.getElementById('export-year').value;
+  const m=String(document.getElementById('export-month').value).padStart(2,'0');
+  const from=`${y}-${m}-01`,to=`${y}-${m}-${String(new Date(y,m,0).getDate()).padStart(2,'0')}`;
+  const fmt=document.getElementById('fmt-monthly').value;
+  dlCSV(fmt==='cross'?buildCross(getDates(from,to)):buildCount(getDates(from,to)),`出欠_${y}年${m}月.csv`);
+}
+function exportWeekly() {
+  if (!expWeek) { toast('週の開始日を選択してください'); return; }
+  const end=parseDate(expWeek); end.setDate(end.getDate()+6);
+  const to=dateToStr(end);
+  const fmt=document.getElementById('fmt-weekly').value;
+  dlCSV(fmt==='cross'?buildCross(getDates(expWeek,to)):buildCount(getDates(expWeek,to)),`出欠_${expWeek}〜${to}.csv`);
+}
+function exportRange() {
+  if (!expFrom||!expTo) { toast('期間を指定してください'); return; }
+  if (expFrom>expTo) { toast('開始日が終了日より後になっています'); return; }
+  const fmt=document.getElementById('fmt-range').value;
+  dlCSV(fmt==='cross'?buildCross(getDates(expFrom,expTo)):buildCount(getDates(expFrom,expTo)),`出欠_${expFrom}〜${expTo}.csv`);
+}
+
+function exportJSON() {
+  syncToClass();
+  const b=new Blob([JSON.stringify({classes,currentClass,exportedAt:new Date().toISOString()},null,2)],{type:'application/json'});
+  const u=URL.createObjectURL(b),a=document.createElement('a');
+  a.href=u; a.download=`出欠バックアップ_${todayStr()}.json`; a.click(); URL.revokeObjectURL(u);
+  toast('JSONをエクスポートしました');
+}
+function importJSON(input) {
+  const f=input.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=e=>{
+    try {
+      const d=JSON.parse(e.target.result);
+      // 新形式（classes）と旧形式（students/records）の両対応
+      if (d.classes) {
+        const classCount = Object.keys(d.classes).length;
+        if (!confirm(`${classCount}クラスのデータを復元します。現在のデータは上書きされます。よろしいですか？`)) return;
+        classes=d.classes; currentClass=d.currentClass||Object.keys(d.classes)[0];
+        if (!classes[currentClass]) currentClass=Object.keys(classes)[0];
+        syncFromClass();
+      } else if (d.students && d.records) {
+        if (!confirm(`名簿 ${d.students.length}名・記録 ${Object.keys(d.records).length}日分を現在のクラスに復元します。よろしいですか？`)) return;
+        students=d.students; records=d.records; holidays=d.holidays||{}; seatLayout=d.seatLayout||[];
+        syncToClass();
+      } else throw new Error('形式が不正です');
+      save(); renderNavClasses(); renderAttendance(); renderSummaryStats(); updateDateDisplay();
+      if (currentView==='seat') renderSeating();
+      toast('復元しました');
+    } catch(err) { toast('読み込みに失敗しました：'+err.message); }
+    input.value='';
+  };
+  r.readAsText(f,'UTF-8');
+}
+
+// ── TOAST ────────────────────────────────
+let toastTimer;
+function toast(msg) {
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.classList.add('show');
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove('show'),2500);
+}
+
+// ── INIT ─────────────────────────────────
+load();
+updateDateDisplay();
+renderAttendance();
+renderNavClasses();
+</script>
+</body>
+</html>
