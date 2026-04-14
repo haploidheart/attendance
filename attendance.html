@@ -86,6 +86,7 @@
   .status-btn.active-early      { background: var(--early-bg);      color: var(--early);      border-color: var(--early); }
   .status-btn.active-official   { background: var(--official-bg);   color: var(--official);   border-color: var(--official); }
   .status-btn.active-suspension { background: var(--suspension-bg); color: var(--suspension); border-color: var(--suspension); }
+  .status-btn.active-present    { background: var(--present-bg);    color: var(--present);    border-color: var(--present); }
   .status-btn.inactive { background: #f0f0f0; color: #bbb; border-color: #e0e0e0; }
   .status-btn.inactive:hover { background: #e8e8e8; color: #888; }
 
@@ -295,6 +296,7 @@
         </div>
         <button class="btn btn-sm" onclick="changeDate(1)">翌日 ▶</button>
         <button class="btn btn-sm" onclick="goToday()">今日</button>
+        <button class="btn btn-sm btn-primary" onclick="markAllPresent()" style="margin-left:auto">全員出席として記録</button>
       </div>
       <div id="stats-grid"></div>
       <div class="view-tabs">
@@ -402,6 +404,7 @@
           <div class="row">
             <label style="font-size:12px">出力形式</label>
             <select id="fmt-monthly"><option value="count" selected>件数集計</option><option value="cross">クロス集計</option></select>
+            <label style="font-size:12px;margin-left:10px;cursor:pointer"><input type="checkbox" id="ex-only-m"> 記録日のみ</label>
           </div>
           <button class="btn btn-primary" onclick="exportMonthly()">CSV出力</button>
         </div>
@@ -416,6 +419,7 @@
           <div class="row">
             <label style="font-size:12px">出力形式</label>
             <select id="fmt-weekly"><option value="count" selected>件数集計</option><option value="cross">クロス集計</option></select>
+            <label style="font-size:12px;margin-left:10px;cursor:pointer"><input type="checkbox" id="ex-only-w"> 記録日のみ</label>
           </div>
           <button class="btn btn-primary" onclick="exportWeekly()">CSV出力</button>
         </div>
@@ -429,6 +433,7 @@
           <div class="row">
             <label style="font-size:12px">出力形式</label>
             <select id="fmt-range"><option value="count" selected>件数集計</option><option value="cross">クロス集計</option></select>
+            <label style="font-size:12px;margin-left:10px;cursor:pointer"><input type="checkbox" id="ex-only-r"> 記録日のみ</label>
           </div>
           <button class="btn btn-primary" onclick="exportRange()">CSV出力</button>
         </div>
@@ -474,8 +479,8 @@
 <div id="toast"></div>
 
 <script>
-const STATUSES  = ['欠席','遅刻','早退','公欠','出停'];
-const STATUS_KEY = {'欠席':'absent','遅刻':'late','早退':'early','公欠':'official','出停':'suspension'};
+const STATUSES  = ['出席','欠席','遅刻','早退','公欠','出停'];
+const STATUS_KEY = {'出席':'present','欠席':'absent','遅刻':'late','早退':'early','公欠':'official','出停':'suspension'};
 const DOW_JP = ['日','月','火','水','木','金','土'];
 
 // ── MULTI-CLASS STATE ────────────────────
@@ -754,16 +759,19 @@ function renderAttendance() {
   }
 
   const cnt = Object.fromEntries(STATUSES.map(s=>[s,0]));
+  let unrecorded = 0;
   students.forEach(s => {
     const rec=dayRec[s.id]||{}; const st=typeof rec==='string'?rec:rec.status;
-    if(st) cnt[st]=(cnt[st]||0)+1;
+    if(st) {
+      if(cnt[st] !== undefined) cnt[st]++;
+    } else {
+      unrecorded++;
+    }
   });
-  const total = Object.values(cnt).reduce((a,b)=>a+b,0);
-  const present = students.length - total;
 
   document.getElementById('stats-grid').innerHTML = `
-    <div class="stat-box"><div class="num" style="color:var(--present)">${present}</div><div class="lbl">出席</div></div>
-    ${STATUSES.map(s=>`<div class="stat-box"><div class="num" style="color:var(--${STATUS_KEY[s]})">${cnt[s]}</div><div class="lbl">${s}</div></div>`).join('')}
+    <div class="stat-box"><div class="num" style="color:var(--present)">${cnt['出席'] + unrecorded}</div><div class="lbl">出席合計</div></div>
+    ${STATUSES.filter(s=>s!=='出席').map(s=>`<div class="stat-box"><div class="num" style="color:var(--${STATUS_KEY[s]})">${cnt[s]}</div><div class="lbl">${s}</div></div>`).join('')}
     <div class="stat-box"><div class="num">${students.length}</div><div class="lbl">在籍</div></div>`;
 
   tbody.innerHTML = students.map(s => {
@@ -783,6 +791,21 @@ function renderAttendance() {
         style="width:100%;border:1px solid var(--border);border-radius:4px;padding:4px 7px;font-size:12px;font-family:inherit;background:var(--surface2)"></td>
     </tr>`;
   }).join('');
+}
+
+function markAllPresent() {
+  if (!students.length) return;
+  if (!records[currentDate]) records[currentDate] = {};
+  students.forEach(s => {
+    const rec = records[currentDate][s.id] || {};
+    const st  = typeof rec==='string' ? rec : rec.status;
+    if (!st) {
+      const note = typeof rec==='string' ? '' : (rec.note || '');
+      records[currentDate][s.id] = note ? {status: '出席', note} : {status: '出席'};
+    }
+  });
+  save(); renderAttendance(); if(currentView==='seat') renderSeating();
+  toast('未入力の生徒を「出席」として記録しました');
 }
 
 function setSt(date, id, status) {
@@ -1240,20 +1263,32 @@ function exportMonthly() {
   const m=String(document.getElementById('export-month').value).padStart(2,'0');
   const from=`${y}-${m}-01`,to=`${y}-${m}-${String(new Date(y,m,0).getDate()).padStart(2,'0')}`;
   const fmt=document.getElementById('fmt-monthly').value;
-  dlCSV(fmt==='cross'?buildCross(getDates(from,to)):buildCount(getDates(from,to)),`出欠_${y}年${m}月.csv`);
+  let dates = getDates(from,to);
+  if (fmt==='cross' && document.getElementById('ex-only-m').checked) {
+    dates = dates.filter(d => records[d] && Object.keys(records[d]).length > 0);
+  }
+  dlCSV(fmt==='cross'?buildCross(dates):buildCount(dates),`出欠_${y}年${m}月.csv`);
 }
 function exportWeekly() {
   if (!expWeek) { toast('週の開始日を選択してください'); return; }
   const end=parseDate(expWeek); end.setDate(end.getDate()+6);
   const to=dateToStr(end);
   const fmt=document.getElementById('fmt-weekly').value;
-  dlCSV(fmt==='cross'?buildCross(getDates(expWeek,to)):buildCount(getDates(expWeek,to)),`出欠_${expWeek}〜${to}.csv`);
+  let dates = getDates(expWeek,to);
+  if (fmt==='cross' && document.getElementById('ex-only-w').checked) {
+    dates = dates.filter(d => records[d] && Object.keys(records[d]).length > 0);
+  }
+  dlCSV(fmt==='cross'?buildCross(dates):buildCount(dates),`出欠_${expWeek}〜${to}.csv`);
 }
 function exportRange() {
   if (!expFrom||!expTo) { toast('期間を指定してください'); return; }
   if (expFrom>expTo) { toast('開始日が終了日より後になっています'); return; }
   const fmt=document.getElementById('fmt-range').value;
-  dlCSV(fmt==='cross'?buildCross(getDates(expFrom,expTo)):buildCount(getDates(expFrom,expTo)),`出欠_${expFrom}〜${expTo}.csv`);
+  let dates = getDates(expFrom,expTo);
+  if (fmt==='cross' && document.getElementById('ex-only-r').checked) {
+    dates = dates.filter(d => records[d] && Object.keys(records[d]).length > 0);
+  }
+  dlCSV(fmt==='cross'?buildCross(dates):buildCount(dates),`出欠_${expFrom}〜${expTo}.csv`);
 }
 
 function exportJSON() {
